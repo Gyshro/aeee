@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Colha o Trigo – Cena</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  font-family: Arial, sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* FUNDO */
+body {
+  background: url("fundo.png") center/cover no-repeat;
+}
+
+/* BOTÃO INICIAL */
+#startScreen {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+
+#startScreen button {
+  padding: 20px 40px;
+  font-size: 1.2rem;
+  border-radius: 12px;
+  border: none;
+  background: #ffd966;
+  font-weight: bold;
+}
+
+/* CENA (PARTE BRANCA) */
+#scene {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 70%;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#scene img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* RETRATO */
+#portrait {
+  position: absolute;
+  bottom: 120px;
+  left: 15px;
+  width: 90px;
+  height: 90px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 10px;
+  border: 2px solid white;
+}
+
+/* CAIXA DE DIÁLOGO */
+#dialogBox {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 30%;
+  background: rgba(0,0,0,0.65);
+  padding: 20px;
+  color: white;
+  display: none;
+}
+
+#text {
+  margin-left: 120px;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  min-height: 90px;
+}
+
+#hint {
+  text-align: right;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="bgm" src="musica.mp3" loop></audio>
+
+<div id="startScreen">
+  <button onclick="startScene()">sera que ela ta melhor</button>
+</div>
+
+<div id="scene">
+  <img id="sceneImg" src="">
+</div>
+
+<div id="portrait"></div>
+
+<div id="dialogBox">
+  <div id="text"></div>
+  <div id="hint">toque para continuar</div>
+</div>
+
+<script>
+/*
+REGRA:
+- dialog.img → IMAGEM DA CENA (parte branca)
+- portrait → APENAS fazendeiro.png ou doente.png
+*/
+
+const dialog = [
+  { img: "image (1).jpg", text: "Eu preciso que voce melhore porque a morte dos seus mais semblantes risos é a minha morte, por favor tome isso pra voce melhorar 🙁 *deu uma ervinha pra ela*" },
+  { img: "image (1).jpg", text: "toma a ervinha igual como se fosse capim e tudo e engole* obrigada... mas que gosto meio estran-" },
+  { img: "fazendeiro_reflexao.jpg", text: "*ela deu uma gorfada bem na cara dele*" },
+  { img: "fazendeiro_reflexao.jpg", text: "desculpa...." },
+  { img: "doente.jpg", text: "está tudo bem, erro meu te dei uma erva muito pesada.... o importante é que voce melhore logo..." },
+  { img: "doente.jpg", text: "afinal, voce vem enfrentando tudo isso tendo que aguentar sempre. voce vem sendo espetacular só estando doente e se eu pudesse, eu pararia voce de ter que ser espetacular até quando voce inteiramente precisa de descanso." },
+  { img: "doente.jpg", text: "eu odeio tá doente 🙁" },
+  { img: "doente_desculpa.jpg", text: "eu quero que me faca um favor... e nao, nao é comer a erva. é que no fim do dia, voce possa aflorar." },
+  { img: "doente_desculpa.jpg", text: "que voce entenda é muito importante pra mim, tao importante que sou capaz de ficar doente quando voce esta doente..." },
+  { img: "doente_espelho.jpg", text: "que voce entenda que voce nao eh feia e nem nada do tipo! que voce entenda que voce é incrivelmente inefável." },
+  { img: "doente_espelho.jpg", text: "que a falta sua estando bem faz até mesmo os dias mais ensolarados parecerem mais nublados possíveis..." },
+  { img: "doente_espelho.jpg", text: "mas eu nao quero que voce faca isso 🙁" },
+  { img: "rosas.jpg", text: "voce vale cada teimosia. voce vale cada calo na mao de colher ervas... e pra mim? voce é 52 quilos dessa anti matéria" },
+  { img: "rosas.jpg", text: "no fim de tudo sempre será injusto apenas eu me divertir e dar risadas quando voce é a unica a sofrer..." },
+  { img: "rosas.jpg", text: "e muito obrigado por resistir a tudo isso que voce tem passado... eu te amo!" }
+];
+
+let index = 0;
+let typing = false;
+
+const portrait = document.getElementById("portrait");
+const textBox = document.getElementById("text");
+const dialogBox = document.getElementById("dialogBox");
+const sceneImg = document.getElementById("sceneImg");
+
+function startScene() {
+  document.getElementById("startScreen").style.display = "none";
+  dialogBox.style.display = "block";
+  document.getElementById("bgm").play();
+  showDialog();
+}
+
+function showDialog() {
+  typing = true;
+  textBox.innerHTML = "";
+
+  const d = dialog[index];
+
+  /* IMAGEM GRANDE DA CENA */
+  sceneImg.src = d.img;
+
+  /* RETRATO FIXO (SÓ DOIS) */
+  if (d.img.includes("doente")) {
+    portrait.style.backgroundImage = "url(doente.png)";
+  } else {
+    portrait.style.backgroundImage = "url(fazendeiro.jpg)";
+  }
+
+  let i = 0;
+  const str = d.text;
+
+  const interval = setInterval(() => {
+    textBox.innerHTML += str.charAt(i);
+    i++;
+    if (i >= str.length) {
+      clearInterval(interval);
+      typing = false;
+    }
+  }, 30);
+}
+
+document.body.addEventListener("click", () => {
+  if (typing) return;
+  index++;
+  if (index >= dialog.length) return;
+  showDialog();
+});
+</script>
+
+</body>
+</html>

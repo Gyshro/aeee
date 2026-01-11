@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🌾</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #7cbf6a;
+  touch-action: none;
+  font-family: Arial, sans-serif;
+}
+
+/* ================= TELAS ================= */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+/* ================= HISTÓRIA ================= */
+#story {
+  background: #2b2b2b;
+  color: white;
+}
+
+#story img {
+  width: 220px;
+  margin-bottom: 20px;
+}
+
+#story p {
+  color: red;
+  font-size: 1.1rem;
+  text-align: center;
+  margin-bottom: 20px;
+  min-height: 60px;
+  white-space: pre-line;
+}
+
+#story button {
+  padding: 12px 40px;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 10px;
+  background: #ffd966;
+  font-weight: bold;
+}
+
+/* ================= GAME ================= */
+#game {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #78b15b,
+      #78b15b 20px,
+      #6ea552 20px,
+      #6ea552 40px
+    );
+}
+
+#map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* FAZENDEIRO */
+#player {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  background: url("fazendeiro.gif") center/contain no-repeat;
+  left: 160px;
+  top: 260px;
+}
+
+/* JOYSTICK */
+#joyBase {
+  position: absolute;
+  bottom: 30px;
+  left: 30px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.25);
+}
+
+#joy {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.9);
+  left: 40px;
+  top: 40px;
+}
+
+/* ERVAS */
+.herb {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: url("erva.png") center/contain no-repeat;
+}
+
+/* AVISO */
+#message {
+  position: absolute;
+  top: 20px;
+  width: 100%;
+  text-align: center;
+  font-size: 1.2rem;
+  color: white;
+  background: rgba(0,0,0,0.5);
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TELA HISTÓRIA -->
+<div id="story" class="screen center" style="display:flex">
+  <img src="doente.png" alt="Doente">
+  <p id="storyText"></p>
+  <button onclick="startGame()">Começar</button>
+</div>
+
+<!-- JOGO -->
+<div id="game" class="screen">
+  <div id="map">
+    <div id="player"></div>
+    <div id="message">Colete as ervas para salvá-la!</div>
+  </div>
+
+  <div id="joyBase">
+    <div id="joy"></div>
+  </div>
+</div>
+
+<script>
+const story = document.getElementById("story");
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const joyBase = document.getElementById("joyBase");
+const joy = document.getElementById("joy");
+const map = document.getElementById("map");
+const storyTextEl = document.getElementById("storyText");
+
+let px = 160, py = 260;
+let active = false;
+let herbsCollected = 0;
+const totalHerbs = 12;
+
+/* ================= TEXTO COM DIGITAÇÃO ================= */
+const storyText = "Ela está muito doente...\nPrecisa de ervas para sobreviver.";
+let textIndex = 0;
+
+function typeWriter() {
+  if (textIndex < storyText.length) {
+    storyTextEl.innerHTML +=
+      storyText[textIndex] === "\n" ? "<br>" : storyText[textIndex];
+    textIndex++;
+    setTimeout(typeWriter, 80); // 👈 velocidade da digitação
+  }
+}
+
+typeWriter();
+
+/* ================= INICIAR JOGO ================= */
+function startGame() {
+  story.style.display = "none";
+  game.style.display = "block";
+
+  setTimeout(() => {
+    document.getElementById("message").style.display = "none";
+  }, 3000);
+
+  spawnHerbs();
+}
+
+/* ================= JOYSTICK ================= */
+const speed = 0.04; // 👈 velocidade do fazendeiro (mais baixo = mais lento)
+
+joyBase.addEventListener("touchstart", e => {
+  active = true;
+  e.preventDefault();
+}, { passive:false });
+
+joyBase.addEventListener("touchend", e => {
+  active = false;
+  joy.style.transform = "translate(0,0)";
+  e.preventDefault();
+}, { passive:false });
+
+joyBase.addEventListener("touchmove", e => {
+  if (!active) return;
+  e.preventDefault();
+
+  const r = joyBase.getBoundingClientRect();
+  const t = e.touches[0];
+
+  let dx = t.clientX - r.left - r.width/2;
+  let dy = t.clientY - r.top - r.height/2;
+
+  const max = 45;
+  const d = Math.min(max, Math.hypot(dx, dy));
+  const a = Math.atan2(dy, dx);
+
+  const mx = Math.cos(a) * d;
+  const my = Math.sin(a) * d;
+
+  joy.style.transform = `translate(${mx}px, ${my}px)`;
+
+  px += mx * speed;
+  py += my * speed;
+
+  player.style.left = px + "px";
+  player.style.top = py + "px";
+
+  checkCollision();
+}, { passive:false });
+
+/* ================= ERVAS ================= */
+function spawnHerbs() {
+  let count = 0;
+
+  function createHerb() {
+    if (count >= totalHerbs) return;
+
+    const h = document.createElement("div");
+    h.className = "herb";
+    h.style.left = Math.random() * (window.innerWidth - 40) + "px";
+    h.style.top = Math.random() * (window.innerHeight - 200) + "px";
+    map.appendChild(h);
+
+    count++;
+
+    setTimeout(createHerb, 2000 + Math.random() * 1000);
+  }
+
+  createHerb();
+}
+
+/* ================= COLISÃO ================= */
+function checkCollision() {
+  const herbs = document.querySelectorAll(".herb");
+
+  herbs.forEach(h => {
+    const p = player.getBoundingClientRect();
+    const r = h.getBoundingClientRect();
+
+    if (
+      p.left < r.right &&
+      p.right > r.left &&
+      p.top < r.bottom &&
+      p.bottom > r.top
+    ) {
+      h.remove();
+      herbsCollected++;
+
+      if (herbsCollected >= totalHerbs) {
+        setTimeout(() => {
+          window.location.href = "tela.html";
+        }, 800);
+      }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
